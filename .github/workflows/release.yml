@@ -1,4 +1,4 @@
-name: Build installers (Mac / Windows / Linux)
+name: Build installers (Mac first, then Windows / Linux)
 
 on:
   push:
@@ -9,13 +9,34 @@ permissions:
   contents: write
 
 jobs:
+  build-macos:
+    name: build (macos-latest, --target universal-apple-darwin)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Music App ${{ github.ref_name }}"
+          releaseBody: "Self-contained installers — download, install, open. No extra runtimes to install; just bring your Spotify/Apple Music account. Windows includes the WebView2 bootstrapper, Mac is a universal .dmg, Linux ships AppImage + .deb."
+          releaseDraft: true
+          args: --target universal-apple-darwin
+
   build:
+    needs: build-macos
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-latest      # Apple Silicon + Intel via universal target below
-            args: --target universal-apple-darwin
           - platform: ubuntu-22.04
             args: ""
           - platform: windows-latest
@@ -27,8 +48,6 @@ jobs:
         with:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
