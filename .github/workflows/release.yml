@@ -14,8 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: macos-15
-            args: --target universal-apple-darwin
+          - platform: macos-13
+            args: --target x86_64-apple-darwin
           - platform: ubuntu-22.04
             args: ""
           - platform: windows-latest
@@ -28,7 +28,7 @@ jobs:
           node-version: 20
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.platform == 'macos-15' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.platform == 'macos-13' && 'x86_64-apple-darwin' || '' }}
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
         run: |
@@ -41,6 +41,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Music App ${{ github.ref_name }}"
-          releaseBody: "Self-contained installers — download, install, open. No extra runtimes to install; just bring your Spotify/Apple Music account. Windows includes the WebView2 bootstrapper, Mac is a universal .dmg, Linux ships AppImage + .deb."
+          releaseBody: "Self-contained installers — download, install, open. No extra runtimes to install; just bring your Spotify/Apple Music account. Windows includes the WebView2 bootstrapper, Mac is an Intel .dmg, Linux ships AppImage + .deb."
           releaseDraft: true
           args: ${{ matrix.args }}
