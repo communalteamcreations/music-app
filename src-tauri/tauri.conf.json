@@ -1,1 +1,63 @@
-{"$schema":"https://schema.tauri.app/config/2","app":{"security":{"csp":null},"windows":[{"height":820,"label":"main","minHeight":520,"minWidth":360,"title":"Music App","transparent":false,"width":1280}],"withGlobalTauri":true},"build":{"frontendDist":"../src"},"bundle":{"active":true,"category":"Music","icon":["icons/32x32.png","icons/128x128.png","icons/128x128@2x.png","icons/icon.icns","icons/icon.ico"],"longDescription":"A free, open-source, lightweight music player for Mac, Windows and Linux. Connect Spotify or Apple Music, follow word-by-word synced lyrics, play local files, and post your own music — in a customizable rainy liquid-glass UI that barely uses any RAM.","shortDescription":"Lightweight rainy liquid-glass music player","targets":"all"},"identifier":"fun.communalcreations.musicapp","productName":"Music App","version":"0.1.0"}
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "security": {
+      "csp": null
+    },
+    "windows": [
+      {
+        "height": 820,
+        "label": "main",
+        "minHeight": 520,
+        "minWidth": 360,
+        "title": "Music App",
+        "transparent": false,
+        "width": 1280
+      }
+    ],
+    "withGlobalTauri": true
+  },
+  "build": {
+    "frontendDist": "../src"
+  },
+  "bundle": {
+    "active": true,
+    "category": "Music",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "longDescription": "A free, open-source, lightweight music player for Mac, Windows and Linux. Connect Spotify or Apple Music, follow word-by-word synced lyrics, play local files, and post your own music \u2014 in a customizable rainy liquid-glass UI that barely uses any RAM.",
+    "shortDescription": "Lightweight rainy liquid-glass music player",
+    "targets": "all",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libgtk-3-0",
+          "libayatana-appindicator3-1"
+        ]
+      },
+      "appimage": {
+        "bundleMediaFramework": true
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  },
+  "identifier": "fun.communalcreations.musicapp",
+  "productName": "Music App",
+  "version": "0.1.0"
+}

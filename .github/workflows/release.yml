@@ -41,6 +41,6 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: "Music App ${{ github.ref_name }}"
-          releaseBody: "Lightweight rainy liquid-glass music player for Mac, Windows and Linux."
+          releaseBody: "Self-contained installers — download, install, open. No extra runtimes to install; just bring your Spotify/Apple Music account. Windows includes the WebView2 bootstrapper, Mac is a universal .dmg, Linux ships AppImage + .deb."
           releaseDraft: true
           args: ${{ matrix.args }}

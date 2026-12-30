@@ -79,3 +79,13 @@ Issues and PRs welcome. Keep it lightweight: no heavy frameworks, no tracking, r
 ## License
 
 [MIT](LICENSE) © Communal Creations
+
+## Installers bundle everything
+
+End users install **nothing else** — no Node, no Rust, no separate runtime. The only thing they bring is their own Spotify/Apple Music account.
+
+- **Windows (.exe NSIS / .msi):** the Microsoft Edge WebView2 bootstrapper is embedded in the installer (`webviewInstallMode: embedBootstrapper`), so WebView2 is installed automatically if missing. Per-user install, no admin needed.
+- **macOS (.dmg, universal Intel + Apple Silicon):** self-contained `.app` using the system WKWebView — nothing to install alongside it.
+- **Linux:** `.AppImage` (bundled media framework, runs anywhere) and `.deb` (declares its WebKitGTK/GTK dependencies so the package manager pulls them automatically).
+
+Release installers for all three are built by GitHub Actions on version tags and attached to the GitHub Release — download, install, open, sign in to your music account. Done.
