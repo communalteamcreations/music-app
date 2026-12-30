@@ -71,7 +71,7 @@ async function searchCatalog(term) {
 function trackRow(t, i, queue) {
   const el = document.createElement("div");
   el.className = "track glass" + (state.current?.id === t.id ? " playing" : "");
-  el.innerHTML = `<span class="num">${i + 1}</span><img src="${esc(t.art)}" alt="">
+  el.innerHTML = `<span class="num">${i + 1}</span><img src="${esc(safeMediaUrl(t.art))}" alt="">
     <div class="meta"><div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}${t.album ? " · " + esc(t.album) : ""}</div></div>
     <span class="dur">${t.duration ? fmt(t.duration) : ""}</span>
     <button class="chip pink">FULL</button>`;
@@ -103,25 +103,39 @@ $("#searchForm").onsubmit = async e => {
 /* ---------- Playback ---------- */
 function playTrack(t, queue = [t], index = 0) {
   state.queue = queue; state.index = index; state.current = t; state.syncStart = null; state.lyricOffset = 0;
-  $("#pArt").src = t.art || ""; $("#pTitle").textContent = t.title; $("#pArtist").textContent = t.artist || "";
-  $("#cinemaArt").src = t.art || "";
+  $("#pArt").src = safeMediaUrl(t.art); $("#pTitle").textContent = t.title; $("#pArtist").textContent = t.artist || "";
+  $("#cinemaArt").src = safeMediaUrl(t.art);
   $("#fullBtn").hidden = !(t.appleUrl || t.spotifyUrl);
   $("#likeBtn").textContent = state.liked.some(x => x.id === t.id) ? "♥" : "♡";
-  const src = t.preview || t.localUrl;
+  const src = safeMediaUrl(t.preview) || safeMediaUrl(t.localUrl);
   if (src) { audio.src = src; audio.play().catch(() => toast("Tap play to start")); }
   else playFull(t);
   state.history = [t, ...state.history.filter(x => x.id !== t.id)].slice(0, 30);
   store.set("history", state.history); renderHome();
   loadLyrics(t);
 }
+// Only ever embed the real Apple/Spotify hosts. A pasted or stored link is
+// untrusted: substring checks let lookalike hosts (music.apple.com.evil.com),
+// userinfo tricks (music.apple.com@evil.com) and javascript:/data: URLs into
+// the iframe. Parse and check protocol + exact hostname, then rebuild the
+// embed URL from the path only.
+function parseServiceUrl(raw, host) {
+  try {
+    const u = new URL(raw);
+    return u.protocol === "https:" && u.hostname === host && !u.username && !u.password ? u : null;
+  } catch { return null; }
+}
+const safeMediaUrl = raw => /^(https:|blob:)/.test(raw || "") ? raw : "";
 function playFull(t) {
   // Official embeds work properly in the desktop app (no blocked nested frame).
   let src = null, title = "Full song player";
-  if (t.appleUrl) {
-    src = t.appleUrl.replace("music.apple.com", "embed.music.apple.com");
+  const apple = t.appleUrl && parseServiceUrl(t.appleUrl, "music.apple.com");
+  const spotify = t.spotifyUrl && parseServiceUrl(t.spotifyUrl, "open.spotify.com");
+  if (apple) {
+    src = `https://embed.music.apple.com${apple.pathname}${apple.search}`;
     title = "🍎 Apple Music — full song";
-  } else if (t.spotifyUrl) {
-    const m = t.spotifyUrl.match(/open\.spotify\.com\/(track|album|playlist|artist)\/([A-Za-z0-9]+)/);
+  } else if (spotify) {
+    const m = spotify.pathname.match(/^\/(track|album|playlist|artist)\/([A-Za-z0-9]+)/);
     if (m) { src = `https://open.spotify.com/embed/${m[1]}/${m[2]}?utm_source=generator`; title = "🟢 Spotify — full song"; }
   }
   if (!src) { toast("No full-song link for this track"); return; }
@@ -218,8 +232,10 @@ $("#syncPlus").onclick = () => { state.lyricOffset += 2; $("#syncInfo").textCont
 
 /* ---------- Library: links, playlists ---------- */
 function linkKind(url) {
-  if (/music\.apple\.com/.test(url)) return /playlist/.test(url) ? "apple-playlist" : "apple";
-  if (/open\.spotify\.com/.test(url)) return /playlist/.test(url) ? "spotify-playlist" : "spotify";
+  const apple = parseServiceUrl(url, "music.apple.com");
+  if (apple) return apple.pathname.includes("/playlist/") ? "apple-playlist" : "apple";
+  const spotify = parseServiceUrl(url, "open.spotify.com");
+  if (spotify) return spotify.pathname.startsWith("/playlist/") ? "spotify-playlist" : "spotify";
   return null;
 }
 async function resolveLink(url) {
@@ -256,7 +272,7 @@ $("#appleSignIn").onclick = () => openExternal("https://music.apple.com");
 $("#spotifySignIn").onclick = () => openExternal("https://open.spotify.com");
 function openExternal(url) {
   // In Tauri this opens the system browser; in a plain browser, a new tab.
-  window.open(url, "_blank");
+  window.open(url, "_blank", "noopener,noreferrer");
   markConnected(url.includes("apple") ? "Apple Music" : "Spotify");
 }
 function markConnected(name) {
@@ -286,7 +302,7 @@ function renderPlaylists() {
   $("#playlistView").innerHTML = pls.length ? "" : `<p class="sub">Paste a playlist link in Settings → Connect accounts.</p>`;
   pls.forEach(p => {
     const el = document.createElement("div"); el.className = "track glass";
-    el.innerHTML = `<img src="${esc(p.art)}" alt=""><div class="meta"><div class="t">${esc(p.title)}</div><div class="a">${esc(p.artist)} playlist</div></div>`;
+    el.innerHTML = `<img src="${esc(safeMediaUrl(p.art))}" alt=""><div class="meta"><div class="t">${esc(p.title)}</div><div class="a">${esc(p.artist)} playlist</div></div>`;
     el.onclick = () => openPlaylist(p);
     $("#playlistView").appendChild(el);
   });
@@ -301,7 +317,7 @@ function renderHome() {
   const grid = $("#homeGrid"); grid.innerHTML = "";
   [...state.links, ...state.liked].slice(0, 8).forEach(t => {
     const c = document.createElement("div"); c.className = "glass card"; c.style.cursor = "pointer";
-    c.innerHTML = `<img src="${esc(t.art)}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px" alt="">
+    c.innerHTML = `<img src="${esc(safeMediaUrl(t.art))}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px" alt="">
       <strong>${esc(t.title)}</strong><span class="sub">${esc(t.artist || "")}</span>`;
     c.onclick = () => t.kind?.includes("playlist") ? openPlaylist(t) : playTrack(t);
     grid.appendChild(c);
@@ -341,9 +357,11 @@ $("#spotifyConnect").onclick = async () => {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48)));
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
   sessionStorage.setItem("spotifyVerifier", verifier);
+  const oauthState = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  sessionStorage.setItem("spotifyState", oauthState);
   const redirect = location.origin + location.pathname;
   const params = new URLSearchParams({
-    client_id: clientId, response_type: "code", redirect_uri: redirect,
+    client_id: clientId, response_type: "code", redirect_uri: redirect, state: oauthState,
     code_challenge_method: "S256", code_challenge: challenge,
     scope: "playlist-read-private playlist-read-collaborative user-library-read"
   });
@@ -351,10 +369,14 @@ $("#spotifyConnect").onclick = async () => {
   openExternal(`https://accounts.spotify.com/authorize?${params}`);
 };
 async function spotifyCallback() {
-  const code = new URLSearchParams(location.search).get("code");
+  const qs = new URLSearchParams(location.search);
+  const code = qs.get("code");
   const clientId = store.get("spotifyClientId", "");
   const verifier = sessionStorage.getItem("spotifyVerifier");
+  const expectedState = sessionStorage.getItem("spotifyState");
   if (!code || !clientId || !verifier) return;
+  sessionStorage.removeItem("spotifyVerifier"); sessionStorage.removeItem("spotifyState");
+  if (!expectedState || qs.get("state") !== expectedState) { toast("Spotify sign-in blocked (bad state)"); history.replaceState({}, "", location.pathname); return; }
   try {
     const tok = await (await fetch("https://accounts.spotify.com/api/token", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },

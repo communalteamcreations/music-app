@@ -170,7 +170,7 @@
 
 <div id="embedWrap" class="glass" hidden>
   <div class="row spread"><strong id="embedTitle">Full song player</strong><button id="embedClose" class="chip">Close</button></div>
-  <iframe id="embedFrame" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" loading="lazy"></iframe>
+  <iframe id="embedFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" allow="autoplay *; encrypted-media *; fullscreen *" loading="lazy" referrerpolicy="no-referrer"></iframe>
   <p class="sub">Official Apple Music / Spotify player, inside this app, using your account. If it asks you to sign in, do it right in the player — one time.</p>
 </div>
 

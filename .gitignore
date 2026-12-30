@@ -5,3 +5,8 @@ dist/
 .DS_Store
 *.log
 .env
+*.pem
+*.key
+.env.*
+!.env.example
+*token*
