@@ -10,7 +10,7 @@ const state = {
   queue: [], index: -1, current: null, lyrics: [], lyricOffset: 0, syncStart: null,
   liked: store.get("liked", []), history: store.get("history", []),
   links: store.get("links", []), posts: store.get("posts", []),
-  settings: Object.assign({ palette: 0, layout: "sidebar", rain: 55, blur: 18, lyric: 28, motion: true }, store.get("settings", {})),
+  settings: Object.assign({ palette: 0, layout: "sidebar", rain: 55, blur: 18, lyric: 28, motion: true, meme: true }, store.get("settings", {})),
   sleepTimer: null
 };
 const audio = $("#audio");
@@ -148,9 +148,14 @@ function playFull(t) {
 }
 $("#embedClose").onclick = () => { $("#embedWrap").hidden = true; $("#embedFrame").src = ""; };
 $("#fullBtn").onclick = () => state.current && playFull(state.current);
-$("#playBtn").onclick = () => audio.paused ? audio.play() : audio.pause();
+$("#playBtn").onclick = () => {
+  if (!audio.paused) checkSabrina420(audio.currentTime);
+  else if (!$("#embedWrap").hidden && state.syncStart)
+    checkSabrina420((Date.now() - state.syncStart) / 1000);
+  audio.paused ? audio.play() : audio.pause();
+};
 audio.onplay = () => $("#playBtn").textContent = "⏸";
-audio.onpause = () => $("#playBtn").textContent = "▶";
+audio.onpause = () => { $("#playBtn").textContent = "▶"; checkSabrina420(audio.currentTime); };
 audio.onended = () => step(1);
 function step(d) {
   const n = state.index + d;
@@ -416,6 +421,10 @@ $("#rainRange").oninput = e => { state.settings.rain = +e.target.value; applySet
 $("#blurRange").oninput = e => { state.settings.blur = +e.target.value; applySettings(false); };
 $("#lyricRange").oninput = e => { state.settings.lyric = +e.target.value; applySettings(false); };
 $("#motionToggle").onchange = e => { state.settings.motion = e.target.checked; applySettings(false); };
+$("#memeToggle").onchange = e => {
+  state.settings.meme = e.target.checked; applySettings();
+  toast(e.target.checked ? "😂 Meme mode ON" : "Meme mode off. Boring.");
+};
 function applySettings(save = true) {
   const s = state.settings, p = PALETTES[s.palette] || PALETTES[0];
   document.documentElement.style.setProperty("--c1", p[0]);
@@ -427,6 +436,8 @@ function applySettings(save = true) {
     (s.layout !== "sidebar" ? ` layout-${s.layout}` : "") + (s.motion ? "" : " no-motion");
   $("#rainRange").value = s.rain; $("#blurRange").value = s.blur;
   $("#lyricRange").value = s.lyric; $("#motionToggle").checked = s.motion;
+  $("#memeToggle").checked = s.meme !== false;
+  $("#hitsSection").hidden = s.meme === false;
   startRain($("#rain"), s.motion ? s.rain : 0);
   if (save) store.set("settings", s);
 }
@@ -446,9 +457,104 @@ $$(".sleepBtn").forEach(b => b.onclick = () => {
   toast(min ? `Sleep timer ${min} min` : "Sleep timer off");
 });
 
+/* ---------- Meme easter eggs (Settings → Meme mode) ---------- */
+const memeOn = () => state.settings.meme !== false;
+const RICK = {
+  id: "apple:1773293184", title: "Never Gonna Give You Up", artist: "Rick Astley",
+  album: "Whenever You Need Somebody",
+  art: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/db/9e/2a/db9e2ae0-cb9f-f2a9-2774-de399dff2580/4099964133639.jpg/400x400bb.jpg",
+  preview: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ae/6a/21/ae6a2188-3402-214d-be3e-10473798d770/mzaf_1639432720182834181.plus.aac.p.m4a",
+  duration: 213, appleUrl: "https://music.apple.com/us/album/never-gonna-give-you-up/1773292758?i=1773293184",
+  source: "catalog"
+};
+function memeSurprise(emoji, title, text, confetti = false) {
+  $("#memeEmoji").textContent = emoji;
+  $("#memeTitle").textContent = title;
+  $("#memeText").textContent = text;
+  $("#memeOverlay").hidden = false;
+  if (confetti) rainConfetti();
+}
+$("#memeClose").onclick = () => $("#memeOverlay").hidden = true;
+$("#memeOverlay").onclick = e => { if (e.target.id === "memeOverlay") $("#memeOverlay").hidden = true; };
+function rainConfetti() {
+  const colors = ["#ec4899", "#7c3aed", "#06b6d4", "#facc15", "#10b981", "#f43f5e"];
+  for (let i = 0; i < 90; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = Math.random() * 100 + "vw";
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = 1.6 + Math.random() * 1.8 + "s";
+    c.style.animationDelay = Math.random() * .5 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4200);
+  }
+}
+function rickroll() {
+  playTrack(RICK);
+  memeSurprise("🕺", "You just got rickrolled 😂",
+    "Never gonna give you up, never gonna let you down 🎶 (Hit FULL in the player for the whole song.)", true);
+  toast("😂 rickrolled");
+}
+// "Hits" row: looks legit, every card is Rick. Catalog-fresh titles/artwork,
+// Rick filtered out of the decoys so nobody sees it coming.
+const HIT_FALLBACKS = [
+  ["Espresso", "Sabrina Carpenter"], ["Birds of a Feather", "Billie Eilish"],
+  ["Die With A Smile", "Lady Gaga & Bruno Mars"], ["APT.", "ROSÉ & Bruno Mars"],
+  ["Golden", "HUNTR/X"], ["Ordinary", "Alex Warren"],
+  ["Manchild", "Sabrina Carpenter"], ["Lose Control", "Teddy Swims"]
+];
+async function renderHits() {
+  const row = $("#hitsRow");
+  let decoys = [];
+  try {
+    decoys = (await searchCatalog("top hits"))
+      .filter(t => !/rick astley/i.test(t.artist) && !/never gonna give you up/i.test(t.title))
+      .slice(0, 10);
+  } catch { /* offline: fallbacks below */ }
+  if (!decoys.length)
+    decoys = HIT_FALLBACKS.map(([title, artist]) => ({ title, artist, art: "" }));
+  row.innerHTML = "";
+  decoys.forEach((t, i) => {
+    const c = document.createElement("div");
+    c.className = "glass hit-card";
+    c.innerHTML = `<div class="rank">#${i + 1} HIT</div>` +
+      (safeMediaUrl(t.art) ? `<img src="${esc(safeMediaUrl(t.art))}" alt="">` : `<div class="hit-tile">🔥</div>`) +
+      `<div class="t">${esc(t.title)}</div><div class="a">${esc(t.artist)}</div>`;
+    c.onclick = () => memeOn() ? rickroll() : playTrack(t);
+    row.appendChild(c);
+  });
+}
+// Sabrina Carpenter + pause at exactly 4:20 (260s ±1s) = surprise. Only Sabrina.
+const isSabrina420 = (artist, seconds) =>
+  /sabrina carpenter/i.test(artist || "") && Math.abs(seconds - 260) <= 1;
+let last420At = 0;
+function checkSabrina420(seconds) {
+  if (!memeOn() || !state.current) return;
+  if (!isSabrina420(state.current.artist, seconds)) return;
+  if (Date.now() - last420At < 10000) return; // once per pause-spree
+  last420At = Date.now();
+  memeSurprise("✨", "4:20. Nice. 😏",
+    "You paused Sabrina Carpenter at exactly 4:20. She would be so proud. Espresso, anyone? ☕", true);
+  toast("✨ 4:20 Sabrina moment");
+}
+// Secret #3: click the logo 5 times fast → disco rain.
+let logoClicks = 0, logoTimer;
+$("#logo").onclick = () => {
+  if (!memeOn()) return;
+  clearTimeout(logoTimer);
+  logoTimer = setTimeout(() => logoClicks = 0, 2000);
+  if (++logoClicks >= 5) {
+    logoClicks = 0;
+    document.body.classList.toggle("disco");
+    const on = document.body.classList.contains("disco");
+    if (on) rainConfetti();
+    toast(on ? "🪩 Disco rain unlocked" : "Disco off. Back to rain.");
+  }
+};
+
 /* ---------- Init ---------- */
 const connected = store.get("connected", "");
 if (connected) $("#connStatus").textContent = `Connected: ${connected}`;
 $("#artistName").value = store.get("artist", "");
-applySettings(false); renderHome(); renderLibrary(); renderPlaylists(); spotifyCallback();
+applySettings(false); renderHome(); renderLibrary(); renderPlaylists(); spotifyCallback(); renderHits();
 searchCatalog("top hits").then(t => renderList($("#results"), t)).catch(() => {});

@@ -85,3 +85,24 @@ body.layout-top .side-foot{margin:0 0 0 auto;flex-direction:row}
 body.mini #sidebar{display:none}
 body.mini #main{padding:4px}
 @media(max-width:760px){#sidebar{width:76px}#sidebar .logo span,#nav button{font-size:0}#nav button::first-letter{font-size:18px}.p-meta{width:110px}#vol{display:none}}
+
+/* Meme easter eggs (test branch) */
+.hits-row{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:thin}
+.hit-card{flex:0 0 158px;padding:12px;cursor:pointer;transition:transform .2s}
+.hit-card:hover{transform:translateY(-4px) scale(1.02)}
+.hit-card img,.hit-tile{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:52px;background:linear-gradient(135deg,var(--c1),var(--c2),var(--c3))}
+.hit-card .rank{font-size:12px;font-weight:800;color:var(--c3);letter-spacing:.08em}
+.hit-card .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:8px}
+.hit-card .a{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#memeOverlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(5,2,15,.45);backdrop-filter:blur(6px)}
+#memeOverlay[hidden]{display:none}
+.meme-card{padding:34px 42px;text-align:center;max-width:min(440px,90vw);animation:memePop .45s cubic-bezier(.2,1.4,.3,1)}
+.meme-card h2{margin:8px 0 4px}
+#memeEmoji{font-size:72px;animation:memeDance .5s ease-in-out infinite alternate}
+@keyframes memePop{from{transform:scale(.6) rotate(-4deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes memeDance{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(8deg) translateY(-8px)}}
+.confetti{position:fixed;top:-14px;z-index:41;width:10px;height:16px;border-radius:3px;pointer-events:none;animation:confettiFall linear forwards}
+@keyframes confettiFall{to{transform:translateY(110vh) rotate(720deg)}}
+body.disco .blob{animation:drift 3s ease-in-out infinite alternate,hueSpin 2.5s linear infinite}
+@keyframes hueSpin{to{filter:blur(70px) hue-rotate(360deg)}}
+body.disco #player{animation:hueSpin 2.5s linear infinite}

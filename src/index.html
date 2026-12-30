@@ -12,7 +12,7 @@
 
 <div id="app">
   <aside id="sidebar" class="glass">
-    <div class="logo">🎧<span>Music&nbsp;App</span></div>
+    <div class="logo" id="logo" title="Music App">🎧<span>Music&nbsp;App</span></div>
     <nav id="nav">
       <button data-tab="home" class="active">🏠 Home</button>
       <button data-tab="search">🔍 Search</button>
@@ -37,6 +37,11 @@
         <button class="primary" data-goto="search">Search songs</button>
         <button class="ghost" data-goto="settings">Connect account</button>
         <label class="ghost filebtn">Play local files<input id="localFiles" type="file" accept="audio/*" multiple hidden></label>
+      </div>
+      <div id="hitsSection">
+        <h2>🔥 Hits</h2>
+        <p class="sub">The biggest songs right now. Definitely real. Trust.</p>
+        <div id="hitsRow" class="hits-row"></div>
       </div>
       <h2>Jump back in</h2>
       <div id="homeGrid" class="grid"></div>
@@ -142,6 +147,7 @@
         <label>Glass blur <input type="range" id="blurRange" min="4" max="36" value="18"></label>
         <label>Lyric size <input type="range" id="lyricRange" min="18" max="44" value="28"></label>
         <label class="row"><input type="checkbox" id="motionToggle" checked> Fluid animations</label>
+        <label class="row"><input type="checkbox" id="memeToggle" checked> 😂 Meme mode <span class="sub">(hidden surprises — turn off if you're no fun)</span></label>
       </div>
 
       <h2>Sleep timer</h2>
@@ -179,6 +185,15 @@
   <img id="cinemaArt" alt="">
   <div id="cinemaLyrics"></div>
   <button id="cinemaClose" class="chip">Exit cinema</button>
+</div>
+
+<div id="memeOverlay" hidden>
+  <div class="glass meme-card">
+    <div id="memeEmoji">🕺</div>
+    <h2 id="memeTitle">You just got rickrolled</h2>
+    <p id="memeText" class="sub">Never gonna give you up 🎶</p>
+    <button class="primary" id="memeClose">lol ok</button>
+  </div>
 </div>
 
 <div id="toast" hidden></div>
