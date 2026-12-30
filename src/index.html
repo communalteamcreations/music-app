@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music App — rainy liquid glass player</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="rain"></canvas>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<div id="app">
+  <aside id="sidebar" class="glass">
+    <div class="logo">🎧<span>Music&nbsp;App</span></div>
+    <nav id="nav">
+      <button data-tab="home" class="active">🏠 Home</button>
+      <button data-tab="search">🔍 Search</button>
+      <button data-tab="lyrics">🎤 Lyrics</button>
+      <button data-tab="library">📚 Library</button>
+      <button data-tab="playlists">🎵 Playlists</button>
+      <button data-tab="post">⬆️ Post music</button>
+      <button data-tab="settings">⚙️ Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div id="connStatus" class="conn">Not connected</div>
+      <button id="miniBtn" class="chip">Mini player</button>
+      <button id="cinemaBtn" class="chip">Cinema</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section id="tab-home" class="tab active">
+      <h1 id="greeting">Your music, lighter.</h1>
+      <p class="sub">Rainy liquid glass. Barely any RAM. Full songs through your own Apple Music or Spotify account.</p>
+      <div class="row gap">
+        <button class="primary" data-goto="search">Search songs</button>
+        <button class="ghost" data-goto="settings">Connect account</button>
+        <label class="ghost filebtn">Play local files<input id="localFiles" type="file" accept="audio/*" multiple hidden></label>
+      </div>
+      <h2>Jump back in</h2>
+      <div id="homeGrid" class="grid"></div>
+      <h2>Recently played</h2>
+      <div id="historyList" class="tracklist"></div>
+    </section>
+
+    <section id="tab-search" class="tab">
+      <h1>Search</h1>
+      <form id="searchForm" class="searchbar glass">
+        <input id="searchInput" type="search" placeholder="Song, artist, album…" autocomplete="off">
+        <button class="primary" type="submit">Go</button>
+      </form>
+      <div class="row gap" id="vibes"></div>
+      <h2 id="resultsTitle">Results</h2>
+      <div id="results" class="tracklist"></div>
+    </section>
+
+    <section id="tab-lyrics" class="tab">
+      <h1>Lyrics</h1>
+      <div id="lyricsMeta" class="sub">Play a song and lyrics light up word by word.</div>
+      <div id="lyricsBox" class="glass lyrics"></div>
+      <div class="row gap">
+        <button class="chip" id="syncMinus">−2s</button>
+        <button class="chip" id="syncStart">Start sync</button>
+        <button class="chip" id="syncPlus">+2s</button>
+        <span id="syncInfo" class="sub"></span>
+      </div>
+    </section>
+
+    <section id="tab-library" class="tab">
+      <h1>Library</h1>
+      <h2>Your Apple Music / Spotify links</h2>
+      <div id="libraryLinks" class="tracklist"></div>
+      <h2>Liked</h2>
+      <div id="likedList" class="tracklist"></div>
+      <h2>Your posts</h2>
+      <div id="postsList" class="tracklist"></div>
+    </section>
+
+    <section id="tab-playlists" class="tab">
+      <h1>Playlists</h1>
+      <div id="playlistView"></div>
+    </section>
+
+    <section id="tab-post" class="tab">
+      <h1>Post your music</h1>
+      <p class="sub">Sign up with an artist name, upload a track — it plays in full here, with your own synced lyrics.</p>
+      <form id="postForm" class="glass card">
+        <input id="artistName" placeholder="Artist name" required>
+        <input id="postTitle" placeholder="Song title" required>
+        <label class="ghost filebtn">Audio file<input id="postAudio" type="file" accept="audio/*" required hidden></label>
+        <span id="postAudioName" class="sub"></span>
+        <textarea id="postLyrics" rows="5" placeholder="Lyrics with timestamps (optional), e.g. [00:12.00] first line"></textarea>
+        <button class="primary" type="submit">Post song</button>
+      </form>
+    </section>
+
+    <section id="tab-settings" class="tab">
+      <h1>Settings</h1>
+      <h2>Connect accounts</h2>
+      <div class="glass card">
+        <h3>🍎 Apple Music</h3>
+        <p class="sub">No developer account needed. Sign in on Apple's own website, then paste any playlist/album/song link (Share → Copy Link). Full songs play in Apple's official player inside this app. Automatic whole-library sync needs an Apple MusicKit developer token (Apple's rule) — optional field below.</p>
+        <div class="row gap">
+          <button class="primary" id="appleSignIn">Sign in on Apple Music</button>
+        </div>
+        <form id="appleLinkForm" class="row gap">
+          <input id="appleLink" placeholder="Paste Apple Music link…" style="flex:1">
+          <button class="ghost" type="submit">Add to Library</button>
+        </form>
+        <details><summary>Advanced: MusicKit developer token</summary>
+          <input id="appleToken" placeholder="Developer token (optional)">
+        </details>
+      </div>
+      <div class="glass card">
+        <h3>🟢 Spotify</h3>
+        <p class="sub">Sign in on Spotify's own website and paste links — no developer account needed. For automatic library sync, create a free app at developer.spotify.com, paste its Client ID, and connect with official Spotify sign-in (PKCE; this app never sees your password). Full playback needs Spotify Premium.</p>
+        <div class="row gap">
+          <button class="primary" id="spotifySignIn">Sign in on Spotify</button>
+        </div>
+        <form id="spotifyLinkForm" class="row gap">
+          <input id="spotifyLink" placeholder="Paste Spotify link…" style="flex:1">
+          <button class="ghost" type="submit">Add to Library</button>
+        </form>
+        <details><summary>Advanced: sync my library (Client ID)</summary>
+          <input id="spotifyClientId" placeholder="Your Spotify app Client ID">
+          <button class="ghost" id="spotifyConnect" type="button">Connect &amp; sync playlists</button>
+          <div id="spotifySyncInfo" class="sub"></div>
+        </details>
+      </div>
+
+      <h2>Customize</h2>
+      <div class="glass card">
+        <label>Palette</label><div id="palettes" class="row gap wrap"></div>
+        <label>Layout</label>
+        <div class="row gap">
+          <button class="chip layoutBtn" data-layout="sidebar">Sidebar</button>
+          <button class="chip layoutBtn" data-layout="bottom">Bottom bar</button>
+          <button class="chip layoutBtn" data-layout="top">Top tabs</button>
+        </div>
+        <label>Rain <input type="range" id="rainRange" min="0" max="100" value="55"></label>
+        <label>Glass blur <input type="range" id="blurRange" min="4" max="36" value="18"></label>
+        <label>Lyric size <input type="range" id="lyricRange" min="18" max="44" value="28"></label>
+        <label class="row"><input type="checkbox" id="motionToggle" checked> Fluid animations</label>
+      </div>
+
+      <h2>Sleep timer</h2>
+      <div class="glass card row gap">
+        <button class="chip sleepBtn" data-min="0">Off</button>
+        <button class="chip sleepBtn" data-min="15">15 min</button>
+        <button class="chip sleepBtn" data-min="30">30 min</button>
+        <button class="chip sleepBtn" data-min="60">60 min</button>
+        <span id="sleepInfo" class="sub"></span>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="player" class="glass">
+  <img id="pArt" alt="">
+  <div class="p-meta"><div id="pTitle">Nothing playing</div><div id="pArtist" class="sub">Search or pick a song</div></div>
+  <div class="p-controls">
+    <button id="prevBtn">⏮</button><button id="playBtn" class="primary round">▶</button><button id="nextBtn">⏭</button>
+  </div>
+  <div class="p-seek"><span id="tCur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
+  <button id="likeBtn" class="chip">♡</button>
+  <button id="fullBtn" class="chip pink" hidden>Play FULL here</button>
+  <input id="vol" type="range" min="0" max="100" value="85" title="Volume">
+</div>
+
+<div id="embedWrap" class="glass" hidden>
+  <div class="row spread"><strong id="embedTitle">Full song player</strong><button id="embedClose" class="chip">Close</button></div>
+  <iframe id="embedFrame" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" loading="lazy"></iframe>
+  <p class="sub">Official Apple Music / Spotify player, inside this app, using your account. If it asks you to sign in, do it right in the player — one time.</p>
+</div>
+
+<div id="cinema" hidden>
+  <canvas id="cinemaRain"></canvas>
+  <img id="cinemaArt" alt="">
+  <div id="cinemaLyrics"></div>
+  <button id="cinemaClose" class="chip">Exit cinema</button>
+</div>
+
+<div id="toast" hidden></div>
+<audio id="audio"></audio>
+<script src="app.js"></script>
+</body>
+</html>
